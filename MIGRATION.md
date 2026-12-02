@@ -11,7 +11,7 @@ SwiftUI cooldowns now use UIKit's `ImpressionCooltime` and
 | `.impressionPolicy(.cooldown(interval: 30))` on the container | `cooltime: ImpressionCooltime(key: <key>, coolingTime: 30)` on each `impressionTrackable` item |
 | Cooldown keyed by the item `id` | Cooldown keyed by `ImpressionCooltime.key`. Use the previous `id` as a `String` key to keep the same per-item behavior. |
 | Policy storage reset by changing the policy `id` | Call `clear()` on an injected cache. |
-| Custom `ImpressionPolicy` | Implement `ImpressionCooltimeCache` and pass it to `impressionTrackableContainer(cooltimeCache:)`. Other rules belong in the entry callback. |
+| Custom `ImpressionPolicy` | For custom cooldown storage, implement `ImpressionCooltimeCache` and pass it to `impressionTrackableContainer(cooltimeCache:)`. To exempt an item from cooldowns, pass `cooltime: nil` for it. |
 | SwiftUI storage independent of UIKit | Pass the same cache to `build(cooltimeCache:)` and `impressionTrackableContainer(cooltimeCache:)` to share cooldowns. |
 
 ```swift
@@ -39,6 +39,10 @@ Check these behaviors when migrating:
 - Items without `cooltime` are never suppressed. Previously, a container policy
   applied to every item in the container.
 - Items with the same cooldown key share one cooldown, even if their IDs differ.
+- The cooldown is recorded before `onImpressionEnter` runs. Returning early from
+  the callback does not undo it, so an entry skipped there still blocks reentries
+  until the cooldown expires. Decide eligibility when building the item, such as
+  passing `cooltime: nil`, instead of inside the callback.
 
 ## SushiBelt → KarrotImpression (unreleased)
 
